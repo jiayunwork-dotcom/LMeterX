@@ -18,8 +18,6 @@ interface AntdPagination {
   total: number;
 }
 
-const VITE_API_BASE_URL = getApiBaseUrl();
-
 /** Polling interval when active tasks exist (ms) */
 const ACTIVE_POLLING_INTERVAL = 5000;
 
@@ -149,7 +147,7 @@ export const useHttpTasks = (messageApi: MessageInstance) => {
           data: HttpTask[];
           pagination?: ApiPagination;
           total?: number;
-        }>(`${VITE_API_BASE_URL}/http-tasks`, {
+        }>(`${getApiBaseUrl()}/http-tasks`, {
           params: {
             page: currentParams.page,
             pageSize: currentParams.pageSize,
@@ -229,14 +227,11 @@ export const useHttpTasks = (messageApi: MessageInstance) => {
     abortControllerRef.current = controller;
 
     try {
-      const response = await axios.get(
-        `${VITE_API_BASE_URL}/http-tasks/status`,
-        {
-          signal: controller.signal,
-          timeout: 10000,
-          headers: buildAuthHeaders(),
-        }
-      );
+      const response = await axios.get(`${getApiBaseUrl()}/http-tasks/status`, {
+        signal: controller.signal,
+        timeout: 10000,
+        headers: buildAuthHeaders(),
+      });
 
       if (controller.signal.aborted) return;
 
@@ -387,7 +382,7 @@ export const useHttpTasks = (messageApi: MessageInstance) => {
       try {
         setLoading(true);
         const response = await axios.post(
-          `${VITE_API_BASE_URL}/http-tasks`,
+          `${getApiBaseUrl()}/http-tasks`,
           data,
           { headers: buildAuthHeaders() }
         );
@@ -420,7 +415,7 @@ export const useHttpTasks = (messageApi: MessageInstance) => {
     async (taskId: string) => {
       try {
         const response = await axios.post(
-          `${VITE_API_BASE_URL}/http-tasks/stop/${taskId}`,
+          `${getApiBaseUrl()}/http-tasks/stop/${taskId}`,
           null,
           { headers: buildAuthHeaders() }
         );
@@ -451,7 +446,7 @@ export const useHttpTasks = (messageApi: MessageInstance) => {
       setLoading(true);
       try {
         await axios.put(
-          `${VITE_API_BASE_URL}/http-tasks/${taskId}`,
+          `${getApiBaseUrl()}/http-tasks/${taskId}`,
           { name: trimmedName },
           { headers: buildAuthHeaders() }
         );
@@ -474,7 +469,7 @@ export const useHttpTasks = (messageApi: MessageInstance) => {
     async (taskId: string) => {
       setLoading(true);
       try {
-        await axios.delete(`${VITE_API_BASE_URL}/http-tasks/${taskId}`, {
+        await axios.delete(`${getApiBaseUrl()}/http-tasks/${taskId}`, {
           headers: buildAuthHeaders(),
         });
         messageApi.success(t('pages.jobs.deleteSuccess'));

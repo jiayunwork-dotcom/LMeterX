@@ -15,7 +15,7 @@ import {
   HttpTask,
   LlmTask,
 } from '../types/job';
-import { getApiBaseUrl } from '../utils/runtimeConfig';
+import { getApiBaseUrl, joinApiUrl } from '../utils/runtimeConfig';
 import api, { uploadFiles } from './apiClient';
 
 type BasicFileLike =
@@ -141,7 +141,10 @@ export const datasetApi = {
   downloadDataset: async (id: string): Promise<Blob> => {
     const token = getToken();
     const response = await fetch(
-      `${getApiBaseUrl()}/datasets/${encodeURIComponent(id)}/download`,
+      joinApiUrl(
+        getApiBaseUrl(),
+        `/datasets/${encodeURIComponent(id)}/download`
+      ),
       {
         credentials: 'include',
         headers: token ? { 'X-Authorization': `Bearer ${token}` } : {},
@@ -567,11 +570,7 @@ type SlsLogQueryParams = {
   reverse?: boolean;
 };
 
-const buildApiUrl = (path: string): string => {
-  const baseUrl = getApiBaseUrl().replace(/\/+$/, '');
-  const normalizedPath = path.startsWith('/') ? path : `/${path}`;
-  return `${baseUrl}${normalizedPath}`;
-};
+const buildApiUrl = (path: string): string => joinApiUrl(getApiBaseUrl(), path);
 
 export const logApi = {
   // Full/archival log reads. These use local files or OSS cache on the backend.

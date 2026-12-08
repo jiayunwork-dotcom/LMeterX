@@ -17,8 +17,6 @@ interface AntdPagination {
   total: number;
 }
 
-const VITE_API_BASE_URL = getApiBaseUrl();
-
 /** Polling interval when active tasks exist (ms) */
 const ACTIVE_POLLING_INTERVAL = 5000;
 
@@ -80,7 +78,7 @@ export const useLlmTasks = (messageApi: MessageInstance) => {
           data: LlmTask[];
           pagination?: ApiPagination;
           total?: number;
-        }>(`${VITE_API_BASE_URL}/llm-tasks`, {
+        }>(`${getApiBaseUrl()}/llm-tasks`, {
           params: {
             page: pagination.current,
             pageSize: pagination.pageSize,
@@ -163,14 +161,11 @@ export const useLlmTasks = (messageApi: MessageInstance) => {
     abortControllerRef.current = controller;
 
     try {
-      const response = await axios.get(
-        `${VITE_API_BASE_URL}/llm-tasks/status`,
-        {
-          signal: controller.signal,
-          timeout: 10000,
-          headers: buildAuthHeaders(),
-        }
-      );
+      const response = await axios.get(`${getApiBaseUrl()}/llm-tasks/status`, {
+        signal: controller.signal,
+        timeout: 10000,
+        headers: buildAuthHeaders(),
+      });
 
       if (controller.signal.aborted) return;
 
@@ -284,7 +279,7 @@ export const useLlmTasks = (messageApi: MessageInstance) => {
     const fetchAllModels = async () => {
       try {
         const response = await axios.get<{ data: string[]; status: string }>(
-          `${VITE_API_BASE_URL}/llm-tasks/models`,
+          `${getApiBaseUrl()}/llm-tasks/models`,
           { headers: buildAuthHeaders() }
         );
         if (response.data?.data) {
@@ -338,7 +333,7 @@ export const useLlmTasks = (messageApi: MessageInstance) => {
       setLoading(true);
       try {
         const response = await axios.post(
-          `${VITE_API_BASE_URL}/llm-tasks`,
+          `${getApiBaseUrl()}/llm-tasks`,
           values,
           { headers: buildAuthHeaders() }
         );
@@ -370,7 +365,7 @@ export const useLlmTasks = (messageApi: MessageInstance) => {
     async (jobId: string) => {
       messageApi.loading({ content: t('common.stoppingTask'), key: jobId });
       try {
-        await axios.post(`${VITE_API_BASE_URL}/llm-tasks/stop/${jobId}`, null, {
+        await axios.post(`${getApiBaseUrl()}/llm-tasks/stop/${jobId}`, null, {
           headers: buildAuthHeaders(),
         });
         messageApi.success({ content: t('common.taskStopping'), key: jobId });
@@ -394,7 +389,7 @@ export const useLlmTasks = (messageApi: MessageInstance) => {
       setLoading(true);
       try {
         await axios.put(
-          `${VITE_API_BASE_URL}/llm-tasks/${taskId}`,
+          `${getApiBaseUrl()}/llm-tasks/${taskId}`,
           { name: trimmedName },
           { headers: buildAuthHeaders() }
         );
@@ -417,7 +412,7 @@ export const useLlmTasks = (messageApi: MessageInstance) => {
     async (taskId: string) => {
       setLoading(true);
       try {
-        await axios.delete(`${VITE_API_BASE_URL}/llm-tasks/${taskId}`, {
+        await axios.delete(`${getApiBaseUrl()}/llm-tasks/${taskId}`, {
           headers: buildAuthHeaders(),
         });
         messageApi.success(t('pages.jobs.deleteSuccess'));

@@ -2,6 +2,7 @@ import {
   getApiBaseUrl,
   getLdapEnabled,
   getPersistAccessToken,
+  joinApiUrl,
 } from './runtimeConfig';
 
 export type StoredUser = {
@@ -18,7 +19,6 @@ const COOKIE_NAME = 'access_token';
 const SESSION_FLAG_COOKIE = `${COOKIE_NAME}_present`;
 const SHOULD_PERSIST_TOKEN = getPersistAccessToken();
 const LDAP_ENABLED = getLdapEnabled();
-const API_BASE = getApiBaseUrl();
 
 const decodeBase64 = (value: string): string => {
   try {
@@ -110,7 +110,7 @@ export const clearAuth = () => {
   localStorage.removeItem(USER_KEY);
   // Ask backend to clear HttpOnly cookie; ignore failures to avoid blocking UI
   try {
-    fetch(`${API_BASE}/auth/logout`, {
+    fetch(joinApiUrl(getApiBaseUrl(), '/auth/logout'), {
       method: 'POST',
       credentials: 'include',
     });

@@ -11,6 +11,7 @@ import axios, {
   AxiosResponse,
 } from 'axios';
 import { getToken } from '../utils/auth';
+import { joinApiUrl } from '../utils/apiBaseUrl';
 import { getApiBaseUrl } from '../utils/runtimeConfig';
 import {
   handleUnauthorized,
@@ -18,17 +19,28 @@ import {
   waitForLoginRedirect,
 } from '../utils/sessionExpired';
 
-// Define the base API URL
-const BASE_URL = getApiBaseUrl();
-
-// Create an axios instance - Use a consistent BASE_URL
+// Create an axios instance without a static baseURL: the base path is resolved
+// from the latest /env.js at call time and frozen on each request config.
 const apiClient: AxiosInstance = axios.create({
-  baseURL: BASE_URL,
   timeout: 300000, // Increase to 300 seconds (5 minutes) to match backend AI service timeout
   withCredentials: true, // ensure HttpOnly auth cookies are sent
   headers: {
     'Content-Type': 'application/json',
   },
+});
+
+/**
+ * Captures the API base path at the moment the call is made. Axios copies the
+ * baseURL onto the request config when the call starts, so reloading /env.js
+ * before the request is actually sent cannot change where this request goes.
+ */
+const withCurrentBaseUrl = (
+  url: string,
+  config?: AxiosRequestConfig
+): AxiosRequestConfig => ({
+  ...config,
+  baseURL: getApiBaseUrl(),
+  url,
 });
 
 // API response interface
@@ -128,16 +140,30 @@ apiClient.interceptors.response.use(
 // API client methods
 export const api = {
   get: <T>(url: string, config?: AxiosRequestConfig) =>
-    handleRequest<T>(apiClient.get(url, config)),
+    handleRequest<T>(
+      apiClient.request(withCurrentBaseUrl(url, { ...config, method: 'get' }))
+    ),
 
   post: <T>(url: string, data?: any, config?: AxiosRequestConfig) =>
-    handleRequest<T>(apiClient.post(url, data, config)),
+    handleRequest<T>(
+      apiClient.request(
+        withCurrentBaseUrl(url, { ...config, method: 'post', data })
+      )
+    ),
 
   put: <T>(url: string, data?: any, config?: AxiosRequestConfig) =>
-    handleRequest<T>(apiClient.put(url, data, config)),
+    handleRequest<T>(
+      apiClient.request(
+        withCurrentBaseUrl(url, { ...config, method: 'put', data })
+      )
+    ),
 
   delete: <T>(url: string, config?: AxiosRequestConfig) =>
-    handleRequest<T>(apiClient.delete(url, config)),
+    handleRequest<T>(
+      apiClient.request(
+        withCurrentBaseUrl(url, { ...config, method: 'delete' })
+      )
+    ),
 
   // Special method for file upload
   uploadFile: <T>(
@@ -152,7 +178,15 @@ export const api = {
         'Content-Type': 'multipart/form-data',
       },
     };
-    return handleRequest<T>(apiClient.post(url, formData, uploadConfig));
+    return handleRequest<T>(
+      apiClient.request(
+        withCurrentBaseUrl(url, {
+          ...uploadConfig,
+          method: 'post',
+          data: formData,
+        })
+      )
+    );
   },
 };
 
@@ -176,7 +210,10 @@ export const uploadFiles = async (
     );
   }
 
-  let url = `${BASE_URL}/upload?file_type=${file_type}&task_id=${encodeURIComponent(taskId)}`;
+  let url = joinApiUrl(
+    getApiBaseUrl(),
+    `/upload?file_type=${file_type}&task_id=${encodeURIComponent(taskId)}`
+  );
 
   // If a certificate type is provided, add it to the URL
   if (certType) {

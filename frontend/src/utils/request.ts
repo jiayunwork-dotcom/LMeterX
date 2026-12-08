@@ -12,9 +12,9 @@ import {
   waitForLoginRedirect,
 } from './sessionExpired';
 
-// Create axios instance
+// Create an axios instance. The base path is resolved at call time so a
+// reloaded /env.js takes effect without refreshing the page.
 const request = axios.create({
-  baseURL: getApiBaseUrl(),
   timeout: 300000, // Increase to 300 seconds (5 minutes) to match backend AI service timeout
   withCredentials: true,
   headers: {
@@ -25,9 +25,10 @@ const request = axios.create({
   },
 });
 
-// Add request interceptor
+// Resolve the API base path from the latest runtime config on every request.
 request.interceptors.request.use(
   config => {
+    config.baseURL = getApiBaseUrl();
     // Add timestamp to prevent caching
     if (config.method === 'get') {
       config.params = {
